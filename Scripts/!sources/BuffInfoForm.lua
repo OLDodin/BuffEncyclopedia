@@ -70,12 +70,13 @@ function SetBuffInfoFormSetting(aForm, aList, anIndex)
 	getChild(aForm, "preview1"):SetBackgroundTexture(buffInfo.texture)
 	
 	local group1 = getChild(aForm, "group1")
-		
+	
+	local desc = GetDescription(buffInfo.buffId)
 	local wDesc
-	if apitype( buffInfo.description ) == "WString" then
-		wDesc = buffInfo.description
-	elseif apitype( buffInfo.description ) == "ValuedText" then
-		wDesc = buffInfo.description:ToWString()
+	if apitype( desc ) == "WString" then
+		wDesc = desc
+	elseif apitype( desc ) == "ValuedText" then
+		wDesc = desc:ToWString()
 	end
 	setText(getChild(group1, "desc"), wDesc)
 

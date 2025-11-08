@@ -175,8 +175,16 @@ function LogTable( t, tabstep )
 		if type( v ) == "table" then
 			LogInfo( TabString, i, ":" )
 			LogTable( v, tabstep + 1 )
-		else
+		elseif apitype( v ) == "WString" then
+			if v:IsEmpty() then
+				LogInfo( TabString, "(WString):", i, " = ", "(empty WString)")
+			else
+				LogInfo( TabString, "(WString):", i, " = ", v )
+			end
+		elseif v == nil then
 			LogInfo( TabString, i, " = ", tostring(v) )
+		else
+			LogInfo( TabString, i, " = ", v )
 		end
 		isEmpty = false
 	end

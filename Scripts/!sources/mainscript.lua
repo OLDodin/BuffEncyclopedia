@@ -10,6 +10,8 @@ local m_secondsCnt = 0
 local m_wasSomeChangesToSave = false
 local m_currAllListContainDuplicate = false
 
+local cachedGetBuffInfo = object.GetBuffInfo
+
 Global("g_classMaskShift", {
 	["WARRIOR"]		= 0,  --0000 0000 0001 b
 	["PALADIN"]		= 1,  --0000 0000 0010 b
@@ -113,7 +115,14 @@ function AddBuffToEncylopedia(aBuffInfo, aNeedSaveOnChanges)
 		local myInfo = {}
 		myInfo.name = removeHtmlFromWString(aBuffInfo.name)
 		--myInfo.name = aBuffInfo.name
-		
+		--LogInfo("aBuffInfo.name = ", aBuffInfo.name, " myInfo.name = ", myInfo.name)
+	--[[
+		LogInfo("=======================================================================")
+		LogInfo("converted name = ", myInfo.name)
+		LogTable(aBuffInfo)
+		LogInfo("=======================================================================")
+		LogInfo("")
+		]]
 		myInfo.buffs = {}
 		
 		local buffResourceAlreadyAdded = false
@@ -149,7 +158,6 @@ function AddBuffToEncylopedia(aBuffInfo, aNeedSaveOnChanges)
 			unicBuff.isGradual = aBuffInfo.isGradual
 			unicBuff.producerType = aBuffInfo.producerType or GetProducerType(aBuffInfo)
 			unicBuff.producerClasses =  SetProducerClass(aBuffInfo.producer and aBuffInfo.producer.casterId, aBuffInfo.producerClasses or 0)
-			unicBuff.description = aBuffInfo.description
 			unicBuff.texture = aBuffInfo.texture
 			unicBuff.buffId = aBuffInfo.buffId
 			table.insert(myInfo.buffs, unicBuff)
@@ -166,16 +174,13 @@ function CheckAllUnits()
 	
 	for _, objID in pairs(unitList) do
 		if objID then 
-			local unitParams = {}
-			unitParams.objectId = objID
-			m_subscribedUnits[unitParams.objectId] = unitParams
-			common.RegisterEventHandler(OnBuffAdded, 'EVENT_OBJECT_BUFF_ADDED', unitParams)
+			m_subscribedUnits[objID] = true
+			common.EnablePersonalEvent('EVENT_OBJECT_BUFF_ADDED', objID)
 			
 			local buffs = object.GetBuffs(objID)
 			if next(buffs) then
 				local buffsInfo = object.GetBuffsInfo(buffs)
 				for _, buffInfo in pairs( buffsInfo or {} ) do
-					buffsInfo.description = GetDescription(buffInfo.buffId)
 					AddBuffToEncylopedia(buffInfo, true)
 				end
 			end
@@ -189,24 +194,20 @@ function GetDescription(aBuffID)
 end
 
 function OnBuffAdded(aParams)
-	local info = object.GetBuffInfo(aParams.buffId)
-	info.description = GetDescription(info.buffId)
-	AddBuffToEncylopedia(info, true)
+	AddBuffToEncylopedia(cachedGetBuffInfo(aParams.buffId), true)
 end
 
 function OnUnitChanged(aParams)
-	for _, spawnedID in ipairs(aParams.spawned) do
-		if spawnedID and not m_subscribedUnits[spawnedID] then
-			local unitParams = {}
-			unitParams.objectId = spawnedID
-			m_subscribedUnits[unitParams.objectId] = unitParams
-			common.RegisterEventHandler(OnBuffAdded, 'EVENT_OBJECT_BUFF_ADDED', unitParams)
-		end
-	end
 	for _, despawnedID in ipairs(aParams.despawned) do
 		if despawnedID and m_subscribedUnits[despawnedID] then
-			common.UnRegisterEventHandler(OnBuffAdded, 'EVENT_OBJECT_BUFF_ADDED', m_subscribedUnits[despawnedID])
+			common.DisablePersonalEvent('EVENT_OBJECT_BUFF_ADDED', despawnedID)
 			m_subscribedUnits[despawnedID] = nil
+		end
+	end
+	for _, spawnedID in ipairs(aParams.spawned) do
+		if spawnedID and not m_subscribedUnits[spawnedID] then
+			m_subscribedUnits[spawnedID] = true
+			common.EnablePersonalEvent('EVENT_OBJECT_BUFF_ADDED', spawnedID)
 		end
 	end
 end
@@ -223,7 +224,7 @@ function OnEventSecondTimer()
 			end
 		end
 		if not reallyExist then
-			common.UnRegisterEventHandler(OnBuffAdded, 'EVENT_OBJECT_BUFF_ADDED', m_subscribedUnits[id])
+			common.DisablePersonalEvent('EVENT_OBJECT_BUFF_ADDED', id)
 			m_subscribedUnits[id] = nil
 		end
 	end
@@ -289,7 +290,7 @@ function LoadFormSettings()
 	local settings = GetCurrentSettings()
 	for _, simpleInfo in pairs(settings.db) do
 		if simpleInfo.buffId then
-			local info = object.GetBuffInfo(simpleInfo.buffId)
+			local info = cachedGetBuffInfo(simpleInfo.buffId)
 			if info then
 				info.producerType = simpleInfo.producerType
 				info.producerClasses = simpleInfo.producerClasses
@@ -297,7 +298,6 @@ function LoadFormSettings()
 					info.producerClasses = AddClassToPackedValue(0, "UNKNOWN")
 				end
 				
-				info.description = GetDescription(simpleInfo.buffId)
 				AddBuffToEncylopedia(info, false)
 			end
 		end
@@ -403,6 +403,7 @@ function Init()
 	common.RegisterReactionHandler(CheckBoxChangedOff, "CheckBoxChangedOff")
 	common.RegisterReactionHandler(EditLineChanged, "EditLineChanged")
 	common.RegisterEventHandler(OnUnitChanged, "EVENT_UNITS_CHANGED")
+	common.RegisterEventHandler(OnBuffAdded, 'EVENT_OBJECT_BUFF_ADDED')
 	--по таймеру проверять валидность списка подписанных
 	common.RegisterEventHandler(OnEventSecondTimer, "EVENT_SECOND_TIMER")
 	common.RegisterEventHandler( OnSlashCommand, "EVENT_UNKNOWN_SLASH_COMMAND" )
