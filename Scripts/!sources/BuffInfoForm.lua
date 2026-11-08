@@ -45,11 +45,11 @@ function InitBuffInfoForm()
 	setLocaleText(createWidget(group1, "producer", "TextView", nil, nil, typesTxtWidth, 25, 20, topYShift+150))
 	createWidget(group1, "value7", "TextView", nil, nil, 50, 25, txtValuesShift, topYShift+150)
 	setLocaleText(createWidget(group1, "classes", "TextView", nil, nil, typesTxtWidth, 25, 20, topYShift+175))
-	createWidget(group1, "value8", "TextView", nil, nil, 200, 75, txtValuesShift, topYShift+175):SetMultiline(true)
+	createWidget(group1, "value8", "TextView", nil, nil, 200, 75, txtValuesShift, topYShift+175):SetTextStyle({multiline = true})
 	
 	
 	local description = createWidget(group1, "desc", "TextView", nil, nil, 245, 300, txtValuesShift+60, topYShift)
-	description:SetMultiline(true)
+	description:SetTextStyle({multiline = true})
 	
 	setText(createWidget(form, "closeBuffButton", "Button", WIDGET_ALIGN_HIGH, WIDGET_ALIGN_LOW, 20, 20, 20, 20), "x")
 	DnD.Init(form, form, false)

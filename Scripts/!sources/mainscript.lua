@@ -324,7 +324,7 @@ function UpdateCurrentAllList()
 end
 
 function ShowBuffInfoPressed(aWdg)
-	local index = GetIndexForWidget(aWdg) + 1
+	local index = GetIndexForWidget(aWdg)
 	
 	local buffInfoForm = InitBuffInfoForm()
 	SetBuffInfoFormSetting(buffInfoForm, GetSearchScrollList(), index)

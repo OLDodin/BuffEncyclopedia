@@ -20,8 +20,7 @@ local function GetIndexForWidgetByMainPanel(anWidget)
 		local wdgName = getName(parentWdg)
 		if findSimpleString(wdgName, "scrollElem_") then
 			local nStr = string.gsub(wdgName, "scrollElem_", "")
-			--container from 0
-			return tonumber(nStr) - 1
+			return tonumber(nStr)
 		end
 		parentWdg = getParent(parentWdg)
 	end
